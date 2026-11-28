@@ -35,6 +35,17 @@
                 <a href="line_stamp_cloner.html" class="basic_button">Line Stamp Cloner</a>
             </div>
         </div>
+        <div class="sort_controls" aria-label="記事の並べ替え">
+            <label for="sort-order">並べ替え</label>
+            <select id="sort-order">
+                <option value="created-desc">公開日：新しい順</option>
+                <option value="created-asc">公開日：古い順</option>
+                <option value="updated-desc">更新日：新しい順</option>
+                <option value="updated-asc">更新日：古い順</option>
+                <option value="title-asc">タイトル：昇順</option>
+                <option value="title-desc">タイトル：降順</option>
+            </select>
+        </div>
         <!-- replace:blog-list -->
     </div>
 
@@ -45,7 +56,37 @@
             const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? "dark" : "light";
             const html = document.documentElement;
             html.setAttribute('data-theme', theme);
+
+            const savedSort = localStorage.getItem('blog-sort-order');
+            const sortSelect = document.getElementById('sort-order');
+            if (savedSort) sortSelect.value = savedSort;
+
+            sortSelect.addEventListener('change', sortBlogs);
+            sortBlogs();
         });
+
+        function sortBlogs() {
+            const container = document.getElementById('informations');
+            const select = document.getElementById('sort-order');
+            const blogs = Array.from(container.querySelectorAll('.blog'));
+            const mode = select.value;
+            const [field, direction] = mode.split('-');
+
+            blogs.sort((a, b) => {
+                let result;
+                if (field === 'title') {
+                    result = a.dataset.title.localeCompare(b.dataset.title, 'ja');
+                } else {
+                    const aValue = a.dataset[field] || '';
+                    const bValue = b.dataset[field] || '';
+                    result = aValue.localeCompare(bValue);
+                }
+                return direction === 'desc' ? -result : result;
+            });
+
+            for (const blog of blogs) container.appendChild(blog);
+            localStorage.setItem('blog-sort-order', mode);
+        }
 
         function change_theme() {
             const html = document.documentElement;
