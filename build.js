@@ -29,7 +29,7 @@ fs.mkdirSync("blogs");
 const articleTpl = fs.readFileSync("article.template.html", "utf8");
 const indexTpl = fs.readFileSync("index.template.html", "utf8");
 
-let list = "";
+const articles = [];
 
 /* ---------------------------
    Build all MD
@@ -62,16 +62,24 @@ for (const file of fs.readdirSync("blogs_raw")) {
   fs.mkdirSync(`blogs/${id}`, { recursive: true });
   fs.writeFileSync(`blogs/${id}/index.html`, page);
 
-  // 🔥 Card-style list
-  list += `
-<div class="blog">
-  <h2>
-    <a href="/blogs/${id}">${data.title}</a>
-  </h2>
-  <span class="date">${created}</span>
-</div>`;
-
+  articles.push({
+    id,
+    title: data.title || id,
+    created,
+    updated
+  });
 }
+
+// Build with the newest articles first by default.
+articles.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+
+const list = articles.map(article => `
+<div class="blog" data-title="${article.title.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}" data-created="${article.created}" data-updated="${article.updated}">
+  <h2>
+    <a href="/blogs/${article.id}">${article.title}</a>
+  </h2>
+  <span class="date"><span class="date-label">公開</span> ${article.created}</span>
+</div>`).join("");
 
 /* ---------------------------
    Write index
@@ -80,6 +88,7 @@ fs.writeFileSync(
   "index.html",
   indexTpl.replace("<!-- replace:blog-list -->", list)
 );
+
 /* ---------------------------
    Build sitemap.xml (blogs + root .html only, exclude *.template.html)
 ----------------------------*/
@@ -92,7 +101,7 @@ const lastMod = (p) => fs.statSync(p).mtime.toISOString().slice(0, 10);
 // 1) ルート直下の .html（index.html を含む）、*.template.html を除外
 for (const f of fs.readdirSync(".")) {
   if (!f.endsWith(".html")) continue;
-  if (f.endsWith(".template.html")) continue; // テンプレートを除外
+  if (f.endsWith(".template.html")) continue;
   if (!fs.statSync(f).isFile()) continue;
   const loc = f === "index.html" ? `${siteUrl}/` : `${siteUrl}/${f}`;
   urls.push({ loc, lastmod: lastMod(f) });
